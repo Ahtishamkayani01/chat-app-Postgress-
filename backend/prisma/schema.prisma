@@ -1,0 +1,112 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+//Prisma
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  username     String        @unique @db.VarChar(30)
+  email        String        @unique
+  password     String
+  lastSeen     DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  roomsCreated Room[]
+  memberships  RoomMember[]
+  messages     Message[]
+  messageHides MessageHide[]
+}
+
+enum RoomType {
+  global
+  direct
+  group
+}
+
+model Room {
+  id            String       @id @default(uuid()) @db.Uuid
+  type          RoomType
+  name          String?      @db.VarChar(50)
+  directKey     String?      @unique
+  createdById   String?      @db.Uuid
+  createdBy     User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  lastMessageAt DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  members       RoomMember[]
+  messages      Message[]
+
+  @@index([lastMessageAt])
+}
+
+model RoomMember {
+  roomId          String    @db.Uuid
+  userId          String    @db.Uuid
+  isAdmin         Boolean   @default(false)
+  joinedAt        DateTime  @default(now())
+  lastReadAt      DateTime?
+  lastDeliveredAt DateTime?
+  room            Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id           String        @id @default(uuid()) @db.Uuid
+  roomId       String        @db.Uuid
+  senderId     String?       @db.Uuid
+  text         String        @default("") @db.VarChar(1000)
+  editedAt     DateTime?
+  deletedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  room         Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender       User?         @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  attachment   Attachment?
+  messageHides MessageHide[]
+
+  @@index([roomId, createdAt])
+}
+
+enum AttachmentKind {
+  image
+  video
+  audio
+  document
+  archive
+}
+
+model Attachment {
+  id           String         @id @default(uuid()) @db.Uuid
+  messageId    String         @unique @db.Uuid
+  kind         AttachmentKind
+  url          String
+  publicId     String
+  name         String         @db.VarChar(200)
+  ext          String         @db.VarChar(50)
+  mimeType     String
+  size         Int
+  thumbnailUrl String?
+  duration     Int?
+  width        Int?
+  height       Int?
+  message      Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model MessageHide {
+  messageId String   @db.Uuid
+  userId    String   @db.Uuid
+  hiddenAt  DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId])
+}

@@ -43,4 +43,25 @@ npx tsx --env-file=scripts/<user>.env scripts/test-socket.ts
 # optional: ROOM=<roomId> (send), EDIT=1, DEL=1, HIDE=1, READ=<roomId>
 ```
 `scripts/*.env` hold test tokens and are git-ignored.
+
+## Deploy on Railway
+One project, 3 services: **Postgres** (+ New → Database → PostgreSQL), **backend** (root dir `backend`), **frontend** (root dir `frontend`).
+
+**backend** variables (`backend/railway.json` already runs `prisma migrate deploy` before each deploy and starts with `npm start`):
+```
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+JWT_SECRET=<new long random string>
+CORS_ORIGINS=https://<frontend>.up.railway.app
+CLOUDINARY_CLOUD_NAME=...
+CLOUDINARY_API_KEY=...
+CLOUDINARY_API_SECRET=...
+```
+Don't set `PORT` (Railway sets it) or `VERCEL` (it would turn off the socket server).
+
+**frontend** variables (baked in at build time → redeploy after changing):
+```
+NEXT_PUBLIC_BACKEND_URL=https://<backend>.up.railway.app
+```
+
+Order: Postgres → backend (generate a domain) → frontend with that URL → put the frontend domain in the backend's `CORS_ORIGINS` and redeploy the backend.
 # chat-app-Postgress-
