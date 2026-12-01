@@ -13,10 +13,19 @@ import { ensureGlobalRoom } from "./src/config/globalRoom";
 import { socketAuth } from "./src/socket/auth";
 import { setIO } from "./src/socket/emit";
 import { registerMessageHandlers } from "./src/socket/message.handler";
+import swaggerUi from "swagger-ui-express";
+import { openapiSpec } from "./src/docs/openapi";
 const app = express();
 
 app.use(cors(corsOptions)); // must be before the routes
 app.use(express.json());
+
+// API docs: open /api-docs in the browser
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openapiSpec, { swaggerOptions: { persistAuthorization: true } }),
+);
 
 app.get("/", (req: Request, res: Response) => {
   res.send("API is running");
