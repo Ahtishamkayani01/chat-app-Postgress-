@@ -4,7 +4,7 @@ import type { CorsOptions } from "cors";
 const DEFAULT_ORIGINS = [
   "http://localhost:3000", // Next.js dev server
    "http://localhost:5000", 
-  "https://chat-app-fe-beta-henna.vercel.app", // deployed frontend (Vercel)
+  "https://chat-app-postgress.vercel.app", // deployed frontend (Vercel)
 ];
 
 const normalize = (o: string) => o.trim().replace(/\/+$/, ""); // "https://x.app/" → "https://x.app"
